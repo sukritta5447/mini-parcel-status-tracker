@@ -1,0 +1,361 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "API for creating parcels, listing them and updating their status.",
+        "title": "Mini Parcel \u0026 Status Tracker API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "basePath": "/",
+    "paths": {
+        "/parcels": {
+            "get": {
+                "description": "Returns parcels page by page, newest first. Optionally filter by status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "parcels"
+                ],
+                "summary": "List parcels",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number (starts at 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Items per page (1-100)",
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "PENDING",
+                            "PACKED",
+                            "SHIPPED",
+                            "DELIVERED",
+                            "CANCELLED"
+                        ],
+                        "type": "string",
+                        "description": "Filter by status",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/service.ListResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Creates a new parcel. Status always starts as PENDING. All fields are required (not empty).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "parcels"
+                ],
+                "summary": "Create a parcel",
+                "parameters": [
+                    {
+                        "description": "Parcel data",
+                        "name": "parcel",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.CreateParcelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.Parcel"
+                        }
+                    },
+                    "400": {
+                        "description": "Empty field or invalid JSON",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "tracking_number already exists",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/parcels/{id}": {
+            "get": {
+                "description": "Returns one parcel. Cached in Redis; the cache is cleared when the status changes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "parcels"
+                ],
+                "summary": "Get a parcel by ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Parcel ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.Parcel"
+                        }
+                    },
+                    "400": {
+                        "description": "ID is not a number",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/parcels/{id}/status": {
+            "patch": {
+                "description": "Allowed: PENDING→PACKED→SHIPPED→DELIVERED (no skipping, no going back).\nCANCELLED only from PENDING or PACKED. DELIVERED and CANCELLED are final.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "parcels"
+                ],
+                "summary": "Update parcel status",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Parcel ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New status",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.UpdateStatusRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.Parcel"
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown status or transition not allowed",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Status was changed by another request at the same time",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "handler.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "validation failed: sender_name must not be empty"
+                }
+            }
+        },
+        "handler.UpdateStatusRequest": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "example": "PACKED"
+                }
+            }
+        },
+        "model.Parcel": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "destination": {
+                    "type": "string",
+                    "example": "Bangkok"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "receiver_name": {
+                    "type": "string",
+                    "example": "Somsri"
+                },
+                "sender_name": {
+                    "type": "string",
+                    "example": "Somchai"
+                },
+                "status": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.Status"
+                        }
+                    ],
+                    "example": "PENDING"
+                },
+                "tracking_number": {
+                    "type": "string",
+                    "example": "TH123456789"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.Status": {
+            "type": "string",
+            "enum": [
+                "PENDING",
+                "PACKED",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED"
+            ],
+            "x-enum-varnames": [
+                "StatusPending",
+                "StatusPacked",
+                "StatusShipped",
+                "StatusDelivered",
+                "StatusCancelled"
+            ]
+        },
+        "service.CreateParcelInput": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string",
+                    "example": "Bangkok"
+                },
+                "receiver_name": {
+                    "type": "string",
+                    "example": "Somsri"
+                },
+                "sender_name": {
+                    "type": "string",
+                    "example": "Somchai"
+                },
+                "tracking_number": {
+                    "type": "string",
+                    "example": "TH123456789"
+                }
+            }
+        },
+        "service.ListResult": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Parcel"
+                    }
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "page_size": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "total": {
+                    "description": "จำนวนพัสดุทั้งหมด (ตาม filter)",
+                    "type": "integer",
+                    "example": 42
+                },
+                "total_pages": {
+                    "description": "จำนวนหน้าทั้งหมด",
+                    "type": "integer",
+                    "example": 5
+                }
+            }
+        }
+    }
+}
