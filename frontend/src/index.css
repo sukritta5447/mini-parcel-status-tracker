@@ -1,14 +1,86 @@
 body {
   font-family: system-ui, sans-serif;
   margin: 0 auto;
-  max-width: 960px;
+  max-width: 1100px;
   padding: 24px;
 }
 
-.ok {
-  color: green;
+section {
+  margin-bottom: 32px;
 }
 
 .error {
   color: crimson;
+}
+
+.muted {
+  color: gray;
+}
+
+.notice {
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+
+.notice-success {
+  background: #e6f4ea;
+  color: #1e6b35;
+}
+
+.notice-error {
+  background: #fdecea;
+  color: crimson;
+}
+
+.create-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.create-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.status-changer {
+  display: flex;
+  gap: 4px;
+}
+
+.pagination {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  background: #eee;
+}
+
+.badge-delivered {
+  background: #e6f4ea;
+}
+
+.badge-cancelled {
+  background: #fdecea;
 }

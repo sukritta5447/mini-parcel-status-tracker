@@ -7,7 +7,7 @@
 - **Database:** PostgreSQL
 - **Cache:** Redis
 
-> สถานะ: Backend API เสร็จแล้ว, Frontend กำลังทำ
+> สถานะ: Backend API และ Frontend เสร็จแล้ว
 
 ## วิธีรัน
 
@@ -47,7 +47,11 @@ docker compose up --build
 │       ├── service/         # business logic
 │       └── repository/      # คุยกับ PostgreSQL และ Redis
 └── frontend/
-    ├── src/                 # โค้ด React
+    ├── src/
+    │   ├── App.tsx          # หน้าหลัก: โหลดรายการ, filter, pagination, ข้อความแจ้งเตือน
+    │   ├── api.ts           # ฟังก์ชันเรียก backend + อ่านข้อความ error
+    │   ├── types.ts         # type ของ Parcel และกฎเปลี่ยนสถานะ (ตรงกับ backend)
+    │   └── components/      # ฟอร์มสร้างพัสดุ, ตาราง, ปุ่มเปลี่ยนสถานะ, pagination
     └── nginx.conf.template  # เสิร์ฟเว็บ + ส่ง /api/* ต่อให้ backend
 ```
 
