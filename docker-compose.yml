@@ -46,6 +46,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_NAME: ${POSTGRES_DB}
       REDIS_ADDR: redis:6379
+      PARCEL_CACHE_TTL: ${PARCEL_CACHE_TTL}
     ports:
       - "${BACKEND_PORT}:${BACKEND_PORT}"
     depends_on:

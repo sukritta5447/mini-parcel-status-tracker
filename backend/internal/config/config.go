@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 )
 
 // Config เก็บค่าที่ backend ต้องใช้ตอนเริ่มทำงาน
@@ -13,6 +14,8 @@ type Config struct {
 	AppPort     string // port ที่ HTTP server ฟัง เช่น "8080"
 	DatabaseURL string // connection string ของ PostgreSQL
 	RedisAddr   string // host:port ของ Redis เช่น "redis:6379"
+	// อายุของข้อมูลพัสดุใน Redis cache เช่น "5m" (5 นาที)
+	ParcelCacheTTL time.Duration
 }
 
 // Load อ่าน env ที่จำเป็นทั้งหมด ถ้าขาดตัวไหนจะคืน error ที่บอกชื่อครบทุกตัว
@@ -39,10 +42,18 @@ func Load() (Config, error) {
 	dbUser := getEnv("DB_USER")
 	dbPassword := getEnv("DB_PASSWORD")
 	dbName := getEnv("DB_NAME")
+	cacheTTL := getEnv("PARCEL_CACHE_TTL")
 
 	if len(missing) > 0 {
 		return Config{}, fmt.Errorf("missing required env: %s", strings.Join(missing, ", "))
 	}
+
+	// ParseDuration อ่านรูปแบบเวลาของ Go เช่น "30s", "5m", "1h"
+	ttl, err := time.ParseDuration(cacheTTL)
+	if err != nil || ttl <= 0 {
+		return Config{}, fmt.Errorf("PARCEL_CACHE_TTL must be a positive duration like 5m, got %q", cacheTTL)
+	}
+	cfg.ParcelCacheTTL = ttl
 
 	// sslmode=disable เพราะ postgres อยู่ใน docker network เดียวกัน ไม่ได้ออก internet
 	cfg.DatabaseURL = fmt.Sprintf(
