@@ -1,0 +1,17 @@
+# ค่า config จริง (อาจมีรหัสผ่าน) ห้าม commit; commit แค่ .env.example
+.env
+
+# Go
+backend/bin/
+*.exe
+*.test
+*.out
+
+# Node / Vite (frontend มี .gitignore ของตัวเองด้วย)
+node_modules/
+dist/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
