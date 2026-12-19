@@ -1,0 +1,251 @@
+basePath: /
+definitions:
+  handler.ErrorResponse:
+    properties:
+      error:
+        example: 'validation failed: sender_name must not be empty'
+        type: string
+    type: object
+  handler.UpdateStatusRequest:
+    properties:
+      status:
+        example: PACKED
+        type: string
+    type: object
+  model.Parcel:
+    properties:
+      created_at:
+        type: string
+      destination:
+        example: Bangkok
+        type: string
+      id:
+        example: 1
+        type: integer
+      receiver_name:
+        example: Somsri
+        type: string
+      sender_name:
+        example: Somchai
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/model.Status'
+        example: PENDING
+      tracking_number:
+        example: TH123456789
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.Status:
+    enum:
+    - PENDING
+    - PACKED
+    - SHIPPED
+    - DELIVERED
+    - CANCELLED
+    type: string
+    x-enum-varnames:
+    - StatusPending
+    - StatusPacked
+    - StatusShipped
+    - StatusDelivered
+    - StatusCancelled
+  service.CreateParcelInput:
+    properties:
+      destination:
+        example: Bangkok
+        type: string
+      receiver_name:
+        example: Somsri
+        type: string
+      sender_name:
+        example: Somchai
+        type: string
+      tracking_number:
+        example: TH123456789
+        type: string
+    type: object
+  service.ListResult:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.Parcel'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 10
+        type: integer
+      total:
+        description: จำนวนพัสดุทั้งหมด (ตาม filter)
+        example: 42
+        type: integer
+      total_pages:
+        description: จำนวนหน้าทั้งหมด
+        example: 5
+        type: integer
+    type: object
+info:
+  contact: {}
+  description: API for creating parcels, listing them and updating their status.
+  title: Mini Parcel & Status Tracker API
+  version: "1.0"
+paths:
+  /parcels:
+    get:
+      description: Returns parcels page by page, newest first. Optionally filter by
+        status.
+      parameters:
+      - default: 1
+        description: Page number (starts at 1)
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page (1-100)
+        in: query
+        name: page_size
+        type: integer
+      - description: Filter by status
+        enum:
+        - PENDING
+        - PACKED
+        - SHIPPED
+        - DELIVERED
+        - CANCELLED
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.ListResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: List parcels
+      tags:
+      - parcels
+    post:
+      consumes:
+      - application/json
+      description: Creates a new parcel. Status always starts as PENDING. All fields
+        are required (not empty).
+      parameters:
+      - description: Parcel data
+        in: body
+        name: parcel
+        required: true
+        schema:
+          $ref: '#/definitions/service.CreateParcelInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Parcel'
+        "400":
+          description: Empty field or invalid JSON
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "409":
+          description: tracking_number already exists
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Create a parcel
+      tags:
+      - parcels
+  /parcels/{id}:
+    get:
+      description: Returns one parcel. Cached in Redis; the cache is cleared when
+        the status changes.
+      parameters:
+      - description: Parcel ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Parcel'
+        "400":
+          description: ID is not a number
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Get a parcel by ID
+      tags:
+      - parcels
+  /parcels/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: |-
+        Allowed: PENDING→PACKED→SHIPPED→DELIVERED (no skipping, no going back).
+        CANCELLED only from PENDING or PACKED. DELIVERED and CANCELLED are final.
+      parameters:
+      - description: Parcel ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: New status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Parcel'
+        "400":
+          description: Unknown status or transition not allowed
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "409":
+          description: Status was changed by another request at the same time
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Update parcel status
+      tags:
+      - parcels
+swagger: "2.0"

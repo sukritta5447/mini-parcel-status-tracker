@@ -1,4 +1,11 @@
-// จุดเริ่มต้นของ backend: โหลด config -> ต่อ DB/Redis -> ผูก route -> เปิด server
+// จุดเริ่มต้นของ backend: โหลด config -> ต่อ DB/Redis -> สร้างตาราง -> ผูก route -> เปิด server
+//
+// คอมเมนต์ที่ขึ้นต้นด้วย @ ด้านล่างเป็นข้อมูลสำหรับ Swagger (swag อ่านไปสร้างไฟล์ใน docs/)
+//
+//	@title			Mini Parcel & Status Tracker API
+//	@version		1.0
+//	@description	API for creating parcels, listing them and updating their status.
+//	@BasePath		/
 package main
 
 import (
@@ -13,10 +20,14 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
+	echoSwagger "github.com/swaggo/echo-swagger"
 
+	// import แบบ _ เพื่อให้ไฟล์ใน docs/ ลงทะเบียนเอกสาร Swagger ตอนโปรแกรมเริ่ม
+	_ "github.com/sukritta5447/mini-parcel-status-tracker/backend/docs"
 	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/config"
 	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/handler"
 	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/repository"
+	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/service"
 )
 
 func main() {
@@ -49,6 +60,18 @@ func run() error {
 	}
 	defer closeAndLog("redis", redisClient.Close)
 
+	// สร้างตาราง parcels ถ้ายังไม่มี (รันซ้ำได้ ไม่พัง)
+	if err := repository.Migrate(ctx, db); err != nil {
+		return err
+	}
+
+	// ประกอบชั้นต่างๆ เข้าด้วยกัน: repository -> service -> handler
+	// สร้างที่นี่ที่เดียว ชั้นอื่นแค่รับของที่ต้องใช้ผ่าน New...() (dependency injection แบบง่าย)
+	parcelRepo := repository.NewParcelRepository(db)
+	parcelCache := repository.NewParcelCache(redisClient, cfg.ParcelCacheTTL)
+	parcelService := service.NewParcelService(parcelRepo, parcelCache)
+	parcelHandler := handler.NewParcelHandler(parcelService)
+
 	e := echo.New()
 	e.HideBanner = true
 	e.Use(middleware.Logger())  // log ทุก request ช่วย debug
@@ -56,6 +79,10 @@ func run() error {
 
 	healthHandler := handler.NewHealthHandler(db, redisClient)
 	e.GET("/health", healthHandler.Check)
+	parcelHandler.RegisterRoutes(e)
+
+	// หน้าเว็บ Swagger UI สำหรับอ่านและลองยิง API: http://localhost:8080/swagger/index.html
+	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
 	// เปิด server ใน goroutine แยก เพื่อให้ main รอสัญญาณปิดได้
 	serverErr := make(chan error, 1)
