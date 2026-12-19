@@ -1,0 +1,18 @@
+# nginx ทำ 2 อย่าง:
+# 1) เสิร์ฟไฟล์ React ที่ build แล้ว
+# 2) ส่ง request ที่ขึ้นต้นด้วย /api/ ต่อไปให้ backend (reverse proxy)
+# ${BACKEND_URL} ถูกแทนค่าจาก env ตอน container เริ่ม (ความสามารถของ nginx official image)
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    location /api/ {
+        # "/" ท้าย URL ทำให้ nginx ตัด /api ออก เช่น /api/health -> /health
+        proxy_pass ${BACKEND_URL}/;
+    }
+
+    location / {
+        # ถ้าไม่เจอไฟล์ ให้ส่ง index.html (เผื่อมีหลายหน้าในอนาคต)
+        try_files $uri /index.html;
+    }
+}
