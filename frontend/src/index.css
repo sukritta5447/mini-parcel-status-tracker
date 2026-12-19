@@ -1,0 +1,14 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0 auto;
+  max-width: 960px;
+  padding: 24px;
+}
+
+.ok {
+  color: green;
+}
+
+.error {
+  color: crimson;
+}
