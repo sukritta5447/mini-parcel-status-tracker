@@ -24,7 +24,7 @@ docker compose up --build
 | --- | --- |
 | เว็บ (frontend) | http://localhost:3000 |
 | Backend health check | http://localhost:8080/health |
-| Swagger UI (เอกสาร API + ลองยิงได้) | http://localhost:8080/swagger/index.html |
+| Swagger UI | http://localhost:8080/swagger/index.html |
 
 เช็คว่าทุกส่วนต่อกันได้: เปิด http://localhost:8080/health ต้องได้ `{"status":"ok","database":"ok","redis":"ok"}`
 
