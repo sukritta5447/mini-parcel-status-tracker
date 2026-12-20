@@ -3,7 +3,8 @@ import { listParcels, toErrorMessage } from './api'
 import CreateParcelForm from './components/CreateParcelForm'
 import Pagination from './components/Pagination'
 import ParcelTable from './components/ParcelTable'
-import { ALL_STATUSES, type Parcel, type ParcelListResponse, type ParcelStatus } from './types'
+import StatusFilter from './components/StatusFilter'
+import { STATUS_LABEL, type Parcel, type ParcelListResponse, type ParcelStatus } from './types'
 
 // จำนวนพัสดุต่อหน้า (backend รับได้สูงสุด 100)
 const PAGE_SIZE = 10
@@ -58,9 +59,9 @@ function App() {
     setPage(newPage)
   }
 
-  function handleFilterChange(value: string) {
+  function handleFilterChange(value: ParcelStatus | '') {
     setLoading(true)
-    setStatusFilter(value as ParcelStatus | '')
+    setStatusFilter(value)
     setPage(1) // เปลี่ยน filter แล้วกลับไปหน้าแรก เพราะจำนวนหน้าอาจลดลง
   }
 
@@ -70,7 +71,7 @@ function App() {
   }
 
   function handleStatusChanged(parcel: Parcel) {
-    setNotice({ kind: 'success', text: `Parcel ${parcel.tracking_number} is now ${parcel.status}` })
+    setNotice({ kind: 'success', text: `Parcel ${parcel.tracking_number} is now ${STATUS_LABEL[parcel.status]}` })
     reload()
   }
 
@@ -80,54 +81,77 @@ function App() {
     reload()
   }
 
+  // ข้อความตอนตารางว่าง: บอกให้ชัดว่าว่างเพราะ filter หรือยังไม่มีพัสดุเลย
+  const emptyText = statusFilter
+    ? `No ${STATUS_LABEL[statusFilter].toLowerCase()} parcels right now.`
+    : 'No parcels yet. Create the first one with the form.'
+
   return (
-    <main>
-      <h1>Mini Parcel &amp; Status Tracker</h1>
+    <>
+      <header className="topbar">
+        <a className="skip-link" href="#top">
+          Skip to parcels
+        </a>
+        <div className="wrap topbar-inner">
+          <p className="brand">Mini Parcel &amp; Status Tracker</p>
+          {/* ลิงก์ไปที่ฟอร์ม ช่วยบนมือถือที่ฟอร์มอยู่ใต้ตาราง */}
+          <a className="button button-primary" href="#create">
+            New parcel
+          </a>
+        </div>
+      </header>
 
-      {notice && (
-        <p className={`notice notice-${notice.kind}`}>
-          {notice.text}{' '}
-          <button type="button" onClick={() => setNotice(null)}>
-            Dismiss
-          </button>
-        </p>
-      )}
+      <main className="wrap layout" id="top">
+        {/* ส่วนรายการพัสดุ: หัวข้อ + ตัวกรอง + ตาราง + เปลี่ยนหน้า */}
+        <section className="ledger" data-signature aria-labelledby="parcels-title" aria-busy={loading}>
+          <div className="ledger-head">
+            <h1 id="parcels-title">Parcels</h1>
+            <StatusFilter value={statusFilter} onChange={handleFilterChange} />
+          </div>
 
-      <section>
-        <h2>Create parcel</h2>
-        <CreateParcelForm onCreated={handleCreated} />
-      </section>
+          {/* role="status" ให้ screen reader อ่านข้อความแจ้งเตือนเมื่อมันเปลี่ยน */}
+          <div role="status">
+            {notice && (
+              <p className={`notice notice-${notice.kind}`}>
+                <span>{notice.text}</span>
+                <button type="button" className="notice-close" onClick={() => setNotice(null)}>
+                  Dismiss
+                </button>
+              </p>
+            )}
+          </div>
 
-      <section>
-        <h2>Parcels</h2>
-        <label>
-          Status{' '}
-          <select value={statusFilter} onChange={(event) => handleFilterChange(event.target.value)}>
-            <option value="">All</option>
-            {ALL_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </label>
+          {loadError && <p className="notice notice-error">Cannot load parcels: {loadError}</p>}
 
-        {loading && <p className="muted">Loading...</p>}
-        {loadError && <p className="error">Cannot load parcels: {loadError}</p>}
-        {result && !loadError && (
-          <>
-            <ParcelTable parcels={result.data} onStatusChanged={handleStatusChanged} onError={handleError} />
-            <Pagination
-              page={page}
-              totalPages={result.total_pages}
-              total={result.total}
-              disabled={loading}
-              onPageChange={handlePageChange}
-            />
-          </>
-        )}
-      </section>
-    </main>
+          {result && !loadError && (
+            // ระหว่างโหลดหน้าใหม่ ยังแสดงข้อมูลเก่าไว้แต่ทำให้จางลง ตารางจะไม่กระพริบหาย
+            <div className={loading ? 'ledger-body is-loading' : 'ledger-body'}>
+              {result.data.length === 0 ? (
+                <p className="empty">{emptyText}</p>
+              ) : (
+                <ParcelTable parcels={result.data} onStatusChanged={handleStatusChanged} onError={handleError} />
+              )}
+              <Pagination
+                page={page}
+                totalPages={result.total_pages}
+                total={result.total}
+                disabled={loading}
+                onPageChange={handlePageChange}
+              />
+            </div>
+          )}
+
+          {loading && !result && <p className="loading">Loading parcels...</p>}
+          {loading && result && <p className="loading loading-inline">Updating...</p>}
+        </section>
+
+        {/* ฟอร์มสร้างพัสดุ: บนจอใหญ่อยู่ด้านขวาและติดอยู่กับที่ตอนเลื่อน */}
+        <aside className="create-panel" id="create" aria-labelledby="create-title">
+          <h2 id="create-title">New parcel</h2>
+          <CreateParcelForm onCreated={handleCreated} />
+        </aside>
+      </main>
+    </>
   )
 }
 

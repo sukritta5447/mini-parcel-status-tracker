@@ -1,86 +1,582 @@
+/*
+  หน้าตาทั้งหมดของแอปอยู่ในไฟล์นี้ไฟล์เดียว (plain CSS ไม่มี library)
+  สีและระยะห่างตั้งเป็นตัวแปร (--xxx) ไว้ด้านบน ถ้าอยากเปลี่ยนธีมก็แก้ที่นี่ที่เดียว
+  แนวสี: กระดาษขาวอุ่น + น้ำตาลกล่องพัสดุ (kraft) เป็นสีหลักของปุ่ม
+*/
+:root {
+  --paper: #f6f4ef; /* พื้นหลังหน้า */
+  --panel: #ffffff; /* พื้นการ์ด/ตาราง */
+  --ink: #1f1d1a; /* ตัวหนังสือหลัก */
+  --ink-soft: #5f5a52; /* ตัวหนังสือรอง (ผ่าน contrast 4.5:1 บนพื้นขาว) */
+  --line: #e4e0d7; /* เส้นแบ่งบางๆ */
+  --kraft: #8a5a2b; /* สีหลัก: ปุ่มสร้าง/ปุ่มขั้นถัดไป */
+  --kraft-dark: #6f4620;
+  --kraft-tint: #f3e9dc;
+  --focus: #1d5fb8;
+
+  /* สีของแต่ละสถานะ: ใช้ทั้งจุดในแถบความคืบหน้าและป้าย */
+  --pending: #6b665e;
+  --packed: #a2641a;
+  --shipped: #2860a8;
+  --delivered: #2d7a4d;
+  --cancelled: #b3362e;
+
+  --radius: 10px;
+  --space: clamp(16px, 2.5vw, 32px); /* ระยะห่างระหว่างกล่อง */
+  --margin: clamp(16px, 4.45vw, 64px); /* ขอบซ้ายขวาของหน้า (64px บนจอ 1440) */
+
+  color-scheme: light;
+  font-family: 'Figtree', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: system-ui, sans-serif;
-  margin: 0 auto;
-  max-width: 1100px;
-  padding: 24px;
+  margin: 0;
+  font-size: 16px;
 }
 
-section {
-  margin-bottom: 32px;
+button,
+input,
+select {
+  font: inherit;
 }
 
-.error {
-  color: crimson;
+/* เส้นขอบตอนใช้คีย์บอร์ด: ชัดเจนเหมือนกันทุกปุ่ม/ช่อง */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
-.muted {
-  color: gray;
+/* ซ่อนจากสายตาแต่ screen reader ยังอ่านได้ */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.notice {
+/* ความกว้างเนื้อหา: ตรงกลางจอ มีขอบซ้ายขวาเท่ากัน */
+.wrap {
+  width: min(100% - 2 * var(--margin), 1312px);
+  margin-inline: auto;
+}
+
+/* ---------- ปุ่ม (ใช้ class เดียวกันทั้งแอป) ---------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 560;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.button-primary {
+  background: var(--kraft);
+  color: #fff;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--kraft-dark);
+}
+
+/* ปุ่มขั้นถัดไปในตาราง: สีอ่อนกว่า primary จะได้ไม่แย่งความสนใจจากข้อมูล */
+.button-step {
+  background: var(--kraft-tint);
+  border-color: var(--kraft);
+  color: var(--kraft-dark);
+}
+
+.button-step:hover:not(:disabled) {
+  background: var(--kraft);
+  color: #fff;
+}
+
+.button-quiet {
+  background: transparent;
+  border-color: #a39c90;
+  color: var(--ink-soft);
+}
+
+.button-quiet:hover:not(:disabled) {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+
+/* ลิงก์ข้ามไปเนื้อหา สำหรับคนใช้คีย์บอร์ด: ซ่อนไว้ จะโผล่เมื่อกด Tab ครั้งแรก */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
   padding: 8px 12px;
-  border-radius: 4px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 6px;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* ---------- แถบด้านบน ---------- */
+.topbar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+}
+
+.brand {
+  margin: 0;
+  font-weight: 640;
+  font-size: 1.05rem;
+}
+
+/* ---------- โครงหน้า: ตารางซ้าย ฟอร์มขวา ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space);
+  align-items: start;
+  padding-block: var(--space) 64px;
+}
+
+.ledger-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.5rem);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 0 0 20px;
+  font-size: 1.25rem;
+  font-weight: 620;
+}
+
+/* ---------- ตัวกรองสถานะ ---------- */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: #ebe7de;
+  border-radius: 10px;
+}
+
+.filter-option {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 520;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.filter-option:hover {
+  color: var(--ink);
+}
+
+/* ปุ่มที่ถูกเลือก: อ่านจาก aria-pressed ตรงๆ ไม่ต้องมี class เพิ่ม */
+.filter-option[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* ---------- ข้อความแจ้งเตือน ---------- */
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--radius);
+  font-weight: 520;
 }
 
 .notice-success {
-  background: #e6f4ea;
-  color: #1e6b35;
+  background: #e3f1e8;
+  color: #1d5735;
 }
 
 .notice-error {
-  background: #fdecea;
-  color: crimson;
+  background: #fbe6e4;
+  color: #8f241d;
+}
+
+.notice-close {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.6);
+  color: inherit;
+  cursor: pointer;
+}
+
+.notice-close:hover {
+  background: #fff;
+}
+
+/* ---------- ตาราง ---------- */
+.ledger-body {
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  /* ถ้าตารางกว้างกว่ากล่อง ให้เลื่อนซ้ายขวาในกล่องนี้ แทนที่ทั้งหน้าจะเลื่อน */
+  overflow-x: auto;
+  transition: opacity 0.2s;
+}
+
+/* ระหว่างโหลดหน้าใหม่: จางลงเล็กน้อยให้รู้ว่ากำลังโหลด */
+.ledger-body.is-loading {
+  opacity: 0.55;
+}
+
+.parcel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.parcel-table th,
+.parcel-table td {
+  padding: 14px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+
+.parcel-table thead th {
+  font-size: 0.875rem;
+  font-weight: 560;
+  color: var(--ink-soft);
+  background: #faf9f6;
+}
+
+.parcel-table tbody tr {
+  transition: background-color 0.15s;
+}
+
+.parcel-table tbody tr:hover {
+  background: #fbfaf7;
+}
+
+/* หมายเลขพัสดุคือ "ชื่อ" ของแถว จึงตัวหนาและไม่ตัดบรรทัด */
+.tracking {
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+.parcel-id {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.people {
+  display: grid;
+}
+
+.receiver {
+  color: var(--ink-soft);
+}
+
+.updated {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.final-note {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.status-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.status-actions .button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.9375rem;
+}
+
+/* ---------- แถบความคืบหน้าของสถานะ ---------- */
+.status {
+  /* --tone คือสีของสถานะนี้ ตั้งค่าตาม class ด้านล่าง */
+  --tone: var(--pending);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.status-packed {
+  --tone: var(--packed);
+}
+.status-shipped {
+  --tone: var(--shipped);
+}
+.status-delivered {
+  --tone: var(--delivered);
+}
+.status-cancelled {
+  --tone: var(--cancelled);
+}
+
+.steps {
+  display: inline-flex;
+  gap: 3px;
+}
+
+/* จุดแต่ละขั้น: ยังไม่ถึง = เทาอ่อน, ผ่านแล้ว = สีของสถานะ */
+.step {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.step-done {
+  background: var(--tone);
+}
+
+.status-label {
+  font-weight: 560;
+  color: var(--tone);
+}
+
+/* ---------- เปลี่ยนหน้า ---------- */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.pagination-count {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.empty {
+  margin: 0;
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+}
+
+.loading {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+}
+
+/* ---------- ฟอร์มสร้างพัสดุ ---------- */
+.create-panel {
+  position: sticky;
+  top: 24px;
+  padding: 24px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  /* เผื่อพื้นที่ด้านบนตอนกดลิงก์ #create ไม่ให้ชิดขอบจอ */
+  scroll-margin-top: 16px;
 }
 
 .create-form {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-  align-items: end;
+  gap: 16px;
 }
 
-.create-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.field {
+  display: grid;
+  gap: 6px;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 12px;
+.field label {
+  font-weight: 560;
 }
 
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 6px 8px;
-  text-align: left;
+.field input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #8f887c;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color 0.15s;
 }
 
-.status-changer {
-  display: flex;
-  gap: 4px;
+.field input:hover {
+  border-color: var(--ink);
 }
 
-.pagination {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-top: 12px;
+.field-hint,
+.form-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
 }
 
-.badge {
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.85em;
-  background: #eee;
+.create-form .button-primary {
+  min-height: 48px;
 }
 
-.badge-delivered {
-  background: #e6f4ea;
+.form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fbe6e4;
+  color: #8f241d;
 }
 
-.badge-cancelled {
-  background: #fdecea;
+/* ---------- จอเล็กกว่าโน้ตบุ๊ก ---------- */
+@media (max-width: 1200px) {
+  /* ฟอร์มย้ายลงมาใต้ตาราง และไม่ต้องติดอยู่กับที่ */
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .create-panel {
+    position: static;
+  }
+
+  .ledger {
+    padding-bottom: 24px;
+  }
+}
+
+/* มือถือ: เปลี่ยนแต่ละแถวของตารางเป็นการ์ด เพราะ 7 คอลัมน์ไม่พอที่บนจอแคบ */
+@media (max-width: 720px) {
+  .parcel-table thead {
+    /* ซ่อนหัวตาราง แต่ละช่องจะแสดงชื่อคอลัมน์เองผ่าน data-label */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .parcel-table,
+  .parcel-table tbody,
+  .parcel-table tr,
+  .parcel-table th,
+  .parcel-table td {
+    display: block;
+  }
+
+  .parcel-table tr {
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .parcel-table th,
+  .parcel-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .parcel-table .tracking {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 1.0625rem;
+  }
+
+  .parcel-table td {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  /* ชื่อคอลัมน์หน้าค่า มาจาก data-label ใน ParcelTable.tsx */
+  .parcel-table td::before {
+    content: attr(data-label);
+    color: var(--ink-soft);
+  }
+
+  .parcel-table td:last-child {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 8px;
+  }
+
+  .parcel-table td:last-child::before {
+    content: none;
+  }
+
+  .status-actions .button,
+  .pagination .button,
+  .filter-option,
+  .notice-close {
+    min-height: 44px;
+  }
+
+  .status-actions .button {
+    flex: 1;
+  }
+}
+
+/* ผู้ใช้ที่ตั้งค่าลดการเคลื่อนไหว: ปิด transition ทั้งหมด */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

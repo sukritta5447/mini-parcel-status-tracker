@@ -15,11 +15,12 @@ const EMPTY_FORM: CreateParcelInput = {
 }
 
 // label ของแต่ละช่อง ใช้ทั้งตอนวาดฟอร์มและตอนสร้างข้อความ error (DRY)
-const FIELDS: { name: keyof CreateParcelInput; label: string }[] = [
-  { name: 'tracking_number', label: 'Tracking number' },
+// hint = ตัวอย่างค่าที่แสดงใต้ช่อง (ไม่ใช้ placeholder เพราะหายไปตอนเริ่มพิมพ์)
+const FIELDS: { name: keyof CreateParcelInput; label: string; hint?: string }[] = [
+  { name: 'tracking_number', label: 'Tracking number', hint: 'Must be unique, e.g. TH1013' },
   { name: 'sender_name', label: 'Sender name' },
   { name: 'receiver_name', label: 'Receiver name' },
-  { name: 'destination', label: 'Destination' },
+  { name: 'destination', label: 'Destination', hint: 'City or full address' },
 ]
 
 function CreateParcelForm({ onCreated }: Props) {
@@ -57,20 +58,38 @@ function CreateParcelForm({ onCreated }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="create-form">
-      {FIELDS.map((field) => (
-        <label key={field.name}>
-          {field.label}
-          <input
-            value={form[field.name]}
-            onChange={(event) => handleChange(field.name, event.target.value)}
-            disabled={submitting}
-          />
-        </label>
-      ))}
-      <button type="submit" disabled={submitting}>
+      {FIELDS.map((field) => {
+        const id = `create-${field.name}`
+        return (
+          <div className="field" key={field.name}>
+            <label htmlFor={id}>{field.label}</label>
+            <input
+              id={id}
+              name={field.name}
+              autoComplete="off"
+              value={form[field.name]}
+              onChange={(event) => handleChange(field.name, event.target.value)}
+              disabled={submitting}
+              aria-describedby={field.hint ? `${id}-hint` : undefined}
+            />
+            {field.hint && (
+              <span className="field-hint" id={`${id}-hint`}>
+                {field.hint}
+              </span>
+            )}
+          </div>
+        )
+      })}
+      <p className="form-note">New parcels always start as Pending.</p>
+      <button type="submit" className="button button-primary" disabled={submitting}>
         {submitting ? 'Creating...' : 'Create parcel'}
       </button>
-      {error && <p className="error">{error}</p>}
+      {/* role="alert" ให้ screen reader อ่าน error ทันทีที่ปรากฏ */}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
     </form>
   )
 }

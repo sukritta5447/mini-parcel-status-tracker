@@ -11,17 +11,29 @@ function Pagination({ page, totalPages, total, disabled, onPageChange }: Props) 
   const lastPage = Math.max(totalPages, 1)
 
   return (
-    <div className="pagination">
-      <button type="button" onClick={() => onPageChange(page - 1)} disabled={disabled || page <= 1}>
-        Previous
-      </button>
-      <span>
-        Page {page} of {lastPage} ({total} parcels)
-      </span>
-      <button type="button" onClick={() => onPageChange(page + 1)} disabled={disabled || page >= lastPage}>
-        Next
-      </button>
-    </div>
+    <nav className="pagination" aria-label="Pages">
+      <p className="pagination-count">
+        {total} {total === 1 ? 'parcel' : 'parcels'} · page {page} of {lastPage}
+      </p>
+      <div className="pagination-buttons">
+        <button
+          type="button"
+          className="button button-quiet"
+          onClick={() => onPageChange(page - 1)}
+          disabled={disabled || page <= 1}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          className="button button-quiet"
+          onClick={() => onPageChange(page + 1)}
+          disabled={disabled || page >= lastPage}
+        >
+          Next
+        </button>
+      </div>
+    </nav>
   )
 }
 
