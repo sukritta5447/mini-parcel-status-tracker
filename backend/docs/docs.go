@@ -353,12 +353,11 @@ const docTemplate = `{
                     "example": 10
                 },
                 "total": {
-                    "description": "จำนวนพัสดุทั้งหมด (ตาม filter)",
+                    "description": "นับตาม filter",
                     "type": "integer",
                     "example": 42
                 },
                 "total_pages": {
-                    "description": "จำนวนหน้าทั้งหมด",
                     "type": "integer",
                     "example": 5
                 }

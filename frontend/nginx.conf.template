@@ -1,6 +1,4 @@
-# nginx ทำ 2 อย่าง:
-# 1) เสิร์ฟไฟล์ React ที่ build แล้ว
-# 2) ส่ง request ที่ขึ้นต้นด้วย /api/ ต่อไปให้ backend (reverse proxy)
+# เสิร์ฟไฟล์ React และส่ง /api/* ต่อให้ backend
 # ${BACKEND_URL} ถูกแทนค่าจาก env ตอน container เริ่ม (ความสามารถของ nginx official image)
 server {
     listen 80;

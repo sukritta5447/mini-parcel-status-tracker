@@ -80,11 +80,10 @@ definitions:
         example: 10
         type: integer
       total:
-        description: จำนวนพัสดุทั้งหมด (ตาม filter)
+        description: นับตาม filter
         example: 42
         type: integer
       total_pages:
-        description: จำนวนหน้าทั้งหมด
         example: 5
         type: integer
     type: object

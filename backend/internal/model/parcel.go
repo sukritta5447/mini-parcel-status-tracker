@@ -1,6 +1,5 @@
-// Package model เก็บ "รูปร่างข้อมูล" ที่ทุกชั้นใช้ร่วมกัน (handler, service, repository)
-// เหตุผลที่แยกออกมา: ถ้าไปไว้ใน service แล้ว repository ต้อง import service
-// และ service ก็ import repository กลับ จะเกิด import cycle ซึ่ง Go ไม่ยอมให้ compile
+// Package model เก็บ type และ error ที่ทุกชั้นใช้ร่วมกัน
+// แยกออกมาเพื่อกัน import cycle ระหว่าง service กับ repository
 package model
 
 import (
@@ -8,8 +7,6 @@ import (
 	"time"
 )
 
-// Status คือสถานะของพัสดุ
-// ใช้ type แยก (ไม่ใช่ string ธรรมดา) เพื่อให้โค้ดอ่านง่ายว่าตัวแปรนี้คือ "สถานะ"
 type Status string
 
 const (
@@ -20,11 +17,9 @@ const (
 	StatusCancelled Status = "CANCELLED"
 )
 
-// AllStatuses ใช้เช็คว่าค่าที่ client ส่งมาเป็นสถานะที่มีจริงไหม
 var AllStatuses = []Status{StatusPending, StatusPacked, StatusShipped, StatusDelivered, StatusCancelled}
 
-// Parcel คือข้อมูลพัสดุ 1 ชิ้น
-// tag `json:"..."` บอกชื่อ field ตอนแปลงเป็น JSON (ทั้งตอนตอบ API และตอนเก็บลง Redis)
+// Parcel ใช้ JSON เดียวกันทั้งตอนตอบ API และตอนเก็บลง Redis
 type Parcel struct {
 	ID             int64     `json:"id" example:"1"`
 	TrackingNumber string    `json:"tracking_number" example:"TH123456789"`
@@ -36,9 +31,7 @@ type Parcel struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
-// Error ที่ใช้ร่วมกันทุกชั้น (sentinel error)
-// handler จะเช็คด้วย errors.Is(...) แล้วเลือก HTTP status code ให้ถูก
-// เช่น ErrNotFound -> 404, ErrValidation -> 400
+// handler เช็คด้วย errors.Is แล้วเลือก HTTP status (ดู respondError)
 var (
 	ErrValidation                = errors.New("validation failed")
 	ErrNotFound                  = errors.New("parcel not found")

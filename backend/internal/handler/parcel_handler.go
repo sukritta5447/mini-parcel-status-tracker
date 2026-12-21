@@ -13,13 +13,12 @@ import (
 	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/service"
 )
 
-// ค่าเริ่มต้นของ pagination เมื่อ client ไม่ได้ส่ง ?page= หรือ ?page_size= มา
+// ค่าเริ่มต้นเมื่อ client ไม่ส่ง ?page= หรือ ?page_size=
 const (
 	defaultPage     = 1
 	defaultPageSize = 10
 )
 
-// ParcelHandler รับ HTTP request เรื่องพัสดุ แล้วส่งต่อให้ service
 type ParcelHandler struct {
 	service *service.ParcelService
 }
@@ -28,7 +27,6 @@ func NewParcelHandler(parcelService *service.ParcelService) *ParcelHandler {
 	return &ParcelHandler{service: parcelService}
 }
 
-// RegisterRoutes ผูก URL เข้ากับ function (รวมไว้ที่เดียว ดูง่ายว่ามี endpoint อะไรบ้าง)
 func (h *ParcelHandler) RegisterRoutes(e *echo.Echo) {
 	e.POST("/parcels", h.Create)
 	e.GET("/parcels", h.List)
@@ -36,13 +34,11 @@ func (h *ParcelHandler) RegisterRoutes(e *echo.Echo) {
 	e.PATCH("/parcels/:id/status", h.UpdateStatus)
 }
 
-// ErrorResponse คือรูปแบบ JSON เวลามี error ทุก endpoint ใช้แบบเดียวกัน
-// frontend จะได้อ่าน field "error" ไปแสดงได้เลย
+// ErrorResponse รูปแบบ error เดียวกันทุก endpoint frontend อ่าน field "error" ไปแสดงได้เลย
 type ErrorResponse struct {
 	Error string `json:"error" example:"validation failed: sender_name must not be empty"`
 }
 
-// UpdateStatusRequest คือ body ของ PATCH /parcels/:id/status
 type UpdateStatusRequest struct {
 	Status string `json:"status" example:"PACKED"`
 }
@@ -62,7 +58,6 @@ type UpdateStatusRequest struct {
 //	@Router			/parcels [post]
 func (h *ParcelHandler) Create(c echo.Context) error {
 	var input service.CreateParcelInput
-	// Bind แปลง JSON body เป็น struct ถ้า JSON ผิดรูปแบบจะได้ error
 	if err := c.Bind(&input); err != nil {
 		return c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid JSON body"})
 	}
@@ -97,7 +92,7 @@ func (h *ParcelHandler) List(c echo.Context) error {
 		return respondError(c, err)
 	}
 
-	// status ว่าง = ไม่ filter, ถ้าส่งมาต้องเป็นสถานะที่มีจริง
+	// status ว่าง = ไม่ filter
 	var status model.Status
 	if raw := c.QueryParam("status"); raw != "" {
 		status, err = service.ParseStatus(raw)
@@ -177,8 +172,7 @@ func (h *ParcelHandler) UpdateStatus(c echo.Context) error {
 	return c.JSON(http.StatusOK, parcel)
 }
 
-// respondError แปลง error ของแอปเป็น HTTP status code ที่เหมาะสม
-// รวมไว้ที่เดียว (DRY) ทุก endpoint จะตอบ error รูปแบบเดียวกัน
+// respondError แปลง error ของแอปเป็น HTTP status code
 func respondError(c echo.Context, err error) error {
 	switch {
 	case errors.Is(err, model.ErrValidation), errors.Is(err, model.ErrInvalidStatusTransition):
@@ -188,14 +182,12 @@ func respondError(c echo.Context, err error) error {
 	case errors.Is(err, model.ErrDuplicateTrackingNumber), errors.Is(err, model.ErrStatusChangedConcurrently):
 		return c.JSON(http.StatusConflict, ErrorResponse{Error: err.Error()})
 	default:
-		// error ที่ไม่ได้คาดไว้ (เช่น DB ล่ม): log รายละเอียดไว้ดูเอง
-		// แต่ตอบ client แค่ข้อความกลางๆ เพื่อไม่ให้หลุดข้อมูลภายใน (เช่นชื่อตาราง, SQL)
+		// log รายละเอียดไว้ แต่ตอบ client ข้อความกลางๆ เพื่อไม่ให้หลุดข้อมูลภายใน (เช่น SQL)
 		log.Printf("internal error: %v", err)
 		return c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "internal server error"})
 	}
 }
 
-// pathID อ่าน :id จาก URL แล้วแปลงเป็นตัวเลข
 func pathID(c echo.Context) (int64, error) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -204,7 +196,6 @@ func pathID(c echo.Context) (int64, error) {
 	return id, nil
 }
 
-// queryInt อ่าน query param ที่เป็นตัวเลข ถ้าไม่ได้ส่งมาใช้ค่า defaultValue
 func queryInt(c echo.Context, name string, defaultValue int) (int, error) {
 	raw := c.QueryParam(name)
 	if raw == "" {

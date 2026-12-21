@@ -11,7 +11,6 @@ COPY . .
 RUN npm run build
 
 # ---------- Stage 2: serve ----------
-# image สุดท้ายมีแค่ nginx + ไฟล์ static ไม่มี node_modules
 FROM nginx:1.29-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 # ไฟล์ใน /etc/nginx/templates จะถูกแทนค่า env แล้วกลายเป็น config จริงตอนเริ่ม

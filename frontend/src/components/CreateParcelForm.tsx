@@ -33,7 +33,7 @@ function CreateParcelForm({ onCreated }: Props) {
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault() // ไม่ให้ browser reload หน้า
+    event.preventDefault()
 
     // เช็คค่าว่างก่อนส่ง เพื่อบอกผู้ใช้ได้เร็ว (backend ก็เช็คซ้ำอยู่แล้ว)
     const emptyFields = FIELDS.filter((field) => form[field.name].trim() === '')

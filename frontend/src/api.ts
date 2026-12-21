@@ -4,9 +4,7 @@ import type { CreateParcelInput, Parcel, ParcelListResponse, ParcelStatus } from
 // เรียกผ่าน /api เสมอ: nginx (ใน Docker) หรือ Vite (ตอน dev) จะส่งต่อให้ backend
 const API_BASE = '/api'
 
-// request คือ fetch + จัดการ error ในที่เดียว (DRY)
-// ถ้า HTTP status ไม่ใช่ 2xx จะ throw Error พร้อมข้อความจาก backend เช่น
-// "tracking_number already exists" เพื่อเอาไปแสดงให้ผู้ใช้เห็นได้ทันที
+// ถ้า HTTP status ไม่ใช่ 2xx จะ throw Error พร้อมข้อความจาก backend เอาไปแสดงผู้ใช้ได้ทันที
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(API_BASE + path, {
     ...options,
@@ -30,8 +28,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return body as T
 }
 
-// backend ส่ง error มาเป็น {"error": "ข้อความ"}
-// เช็ค type ทีละขั้นแทนการใช้ any เพื่อให้ปลอดภัยตาม TypeScript strict
+// backend ส่ง error มาเป็น {"error": "ข้อความ"} เช็ค type ทีละขั้นแทนการใช้ any
 function readErrorMessage(body: unknown): string | null {
   if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') {
     return body.error
@@ -40,7 +37,6 @@ function readErrorMessage(body: unknown): string | null {
 }
 
 export function listParcels(page: number, pageSize: number, status: ParcelStatus | ''): Promise<ParcelListResponse> {
-  // URLSearchParams ช่วย encode ค่าใน query string ให้ถูกต้อง
   const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) })
   if (status) {
     params.set('status', status)

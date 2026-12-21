@@ -1,6 +1,5 @@
 // ชนิดข้อมูลที่ตรงกับ JSON ของ backend (ดู backend/internal/model/parcel.go)
 
-// ใช้ union type แทน string ธรรมดา: TypeScript จะเตือนทันทีถ้าพิมพ์สถานะผิด
 export type ParcelStatus = 'PENDING' | 'PACKED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
 
 export const ALL_STATUSES: ParcelStatus[] = ['PENDING', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED']
