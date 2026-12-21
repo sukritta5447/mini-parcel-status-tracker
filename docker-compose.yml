@@ -1,9 +1,6 @@
-# รันทั้งระบบด้วยคำสั่งเดียว: docker compose up --build
-# ค่าทั้งหมดมาจากไฟล์ .env (คัดลอกจาก .env.example)
-#
-# ลำดับการเริ่ม (ควบคุมด้วย depends_on + healthcheck):
-#   postgres, redis  ->  backend  ->  frontend
-# แต่ละตัวจะรอให้ตัวก่อนหน้า "healthy" จริงก่อน ไม่ใช่แค่ "เริ่มแล้ว"
+# ค่าทั้งหมดมาจาก .env (คัดลอกจาก .env.example)
+# ลำดับเริ่ม: postgres, redis -> backend -> frontend
+# depends_on + healthcheck ทำให้แต่ละตัวรอตัวก่อนหน้า healthy จริง ไม่ใช่แค่เริ่มแล้ว
 
 services:
   postgres:
@@ -15,11 +12,9 @@ services:
     ports:
       - "${POSTGRES_HOST_PORT}:5432"
     volumes:
-      # เก็บข้อมูลไว้ใน volume ข้อมูลจึงไม่หายตอน restart container
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      # pg_isready เช็คว่า postgres รับ connection ได้แล้วหรือยัง
-      # $$ คือการเขียน $ ใน compose ให้ shell ใน container เป็นคนแทนค่าเอง
+      # $$ ให้ shell ใน container แทนค่า env เอง (ไม่ใช่ compose)
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
@@ -39,7 +34,6 @@ services:
     build: ./backend
     environment:
       APP_PORT: ${BACKEND_PORT}
-      # ใน docker network เรียกกันด้วย "ชื่อ service" (postgres, redis) แทน localhost
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${POSTGRES_USER}
@@ -55,7 +49,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      # เรียก /health ของ backend เอง (wget มีอยู่ใน alpine อยู่แล้ว)
+      # wget มีใน alpine อยู่แล้ว ไม่ต้องลง curl เพิ่ม
       test: ["CMD-SHELL", "wget -qO- http://localhost:$${APP_PORT}/health || exit 1"]
       interval: 5s
       timeout: 3s
@@ -64,7 +58,6 @@ services:
   frontend:
     build: ./frontend
     environment:
-      # nginx ใช้ค่านี้ส่ง /api/* ต่อไปให้ backend
       BACKEND_URL: http://backend:${BACKEND_PORT}
     ports:
       - "${FRONTEND_PORT}:80"

@@ -1,11 +1,5 @@
 package service
 
-// Unit test ของ service: ทดสอบกฎทั้งหมดโดยไม่ต้องเปิด Postgres/Redis จริง
-// รันด้วย: go test ./...
-//
-// ใช้รูปแบบ "table-driven test" ที่นิยมใน Go:
-// เขียน input/ผลที่คาดไว้เป็นตาราง แล้ววน loop ทดสอบทีละแถว เพิ่มเคสใหม่ได้ง่าย
-
 import (
 	"context"
 	"errors"
@@ -14,8 +8,7 @@ import (
 	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/model"
 )
 
-// ---------- ของปลอม (fake) แทน Postgres และ Redis ----------
-// ทำได้เพราะ service รับ interface (ParcelStore, ParcelCache) ไม่ได้ผูกกับของจริง
+// ---------- fake แทน Postgres และ Redis ----------
 
 type fakeStore struct {
 	parcels           map[int64]model.Parcel
@@ -112,7 +105,6 @@ func TestCheckTransition_RejectedMoves(t *testing.T) {
 		{"same status", model.StatusPacked, model.StatusPacked},
 	}
 	for _, tc := range rejected {
-		// t.Run ทำให้ผล test แสดงชื่อแต่ละเคส อ่านง่ายเวลามีเคสพัง
 		t.Run(tc.name, func(t *testing.T) {
 			err := CheckTransition(tc.from, tc.to)
 			if !errors.Is(err, model.ErrInvalidStatusTransition) {

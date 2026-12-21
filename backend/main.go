@@ -1,6 +1,4 @@
-// จุดเริ่มต้นของ backend: โหลด config -> ต่อ DB/Redis -> สร้างตาราง -> ผูก route -> เปิด server
-//
-// คอมเมนต์ที่ขึ้นต้นด้วย @ ด้านล่างเป็นข้อมูลสำหรับ Swagger (swag อ่านไปสร้างไฟล์ใน docs/)
+// ข้อมูลสำหรับ Swagger (swag อ่านไปสร้างไฟล์ใน docs/)
 //
 //	@title			Mini Parcel & Status Tracker API
 //	@version		1.0
@@ -22,7 +20,6 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 	echoSwagger "github.com/swaggo/echo-swagger"
 
-	// import แบบ _ เพื่อให้ไฟล์ใน docs/ ลงทะเบียนเอกสาร Swagger ตอนโปรแกรมเริ่ม
 	_ "github.com/sukritta5447/mini-parcel-status-tracker/backend/docs"
 	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/config"
 	"github.com/sukritta5447/mini-parcel-status-tracker/backend/internal/handler"
@@ -31,8 +28,7 @@ import (
 )
 
 func main() {
-	// แยก logic ไปไว้ใน run() เพื่อให้คืน error ได้ตามปกติ
-	// main() มีหน้าที่แค่ log แล้วออกด้วย exit code 1 เมื่อมีปัญหา
+	// แยกเป็น run() เพื่อให้ defer (ปิด DB/Redis) ทำงานก่อนออกจากโปรแกรม
 	if err := run(); err != nil {
 		log.Fatalf("server error: %v", err)
 	}
@@ -44,7 +40,7 @@ func run() error {
 		return err
 	}
 
-	// ctx นี้จะถูก cancel เมื่อได้สัญญาณ Ctrl+C หรือ docker stop (SIGTERM)
+	// cancel เมื่อกด Ctrl+C หรือ docker stop (SIGTERM)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -60,13 +56,13 @@ func run() error {
 	}
 	defer closeAndLog("redis", redisClient.Close)
 
-	// สร้างตาราง parcels ถ้ายังไม่มี (รันซ้ำได้ ไม่พัง)
 	if err := repository.Migrate(ctx, db); err != nil {
 		return err
 	}
+	if err := repository.Seed(ctx, db); err != nil {
+		return err
+	}
 
-	// ประกอบชั้นต่างๆ เข้าด้วยกัน: repository -> service -> handler
-	// สร้างที่นี่ที่เดียว ชั้นอื่นแค่รับของที่ต้องใช้ผ่าน New...() (dependency injection แบบง่าย)
 	parcelRepo := repository.NewParcelRepository(db)
 	parcelCache := repository.NewParcelCache(redisClient, cfg.ParcelCacheTTL)
 	parcelService := service.NewParcelService(parcelRepo, parcelCache)
@@ -74,17 +70,15 @@ func run() error {
 
 	e := echo.New()
 	e.HideBanner = true
-	e.Use(middleware.Logger())  // log ทุก request ช่วย debug
-	e.Use(middleware.Recover()) // ถ้าโค้ด panic จะตอบ 500 แทนที่ server จะล่ม
+	e.Use(middleware.Logger())
+	e.Use(middleware.Recover()) // panic แล้วตอบ 500 แทนที่ server จะล่ม
 
 	healthHandler := handler.NewHealthHandler(db, redisClient)
 	e.GET("/health", healthHandler.Check)
 	parcelHandler.RegisterRoutes(e)
 
-	// หน้าเว็บ Swagger UI สำหรับอ่านและลองยิง API: http://localhost:8080/swagger/index.html
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
-	// เปิด server ใน goroutine แยก เพื่อให้ main รอสัญญาณปิดได้
 	serverErr := make(chan error, 1)
 	go func() {
 		log.Printf("backend listening on :%s", cfg.AppPort)
@@ -100,13 +94,12 @@ func run() error {
 		log.Println("shutting down...")
 	}
 
-	// Graceful shutdown: ให้ request ที่กำลังทำอยู่ทำให้เสร็จก่อน (รอสูงสุด 10 วินาที)
+	// ให้ request ที่ค้างอยู่ทำให้เสร็จก่อนปิด (รอสูงสุด 10 วินาที)
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return e.Shutdown(shutdownCtx)
 }
 
-// closeAndLog ปิด resource และ log error ถ้ามี (ไม่กลืน error เงียบๆ)
 func closeAndLog(name string, closeFn func() error) {
 	if err := closeFn(); err != nil {
 		log.Printf("close %s: %v", name, err)
