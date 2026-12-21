@@ -33,7 +33,7 @@ export type ParcelListResponse = {
 }
 
 // กฎเปลี่ยนสถานะ (copy มาจาก backend/internal/service/status_rules.go)
-// ทำไมต้องมีที่ frontend ด้วย: เพื่อให้ dropdown แสดงเฉพาะสถานะที่เลือกได้จริง
+// ทำไมต้องมีที่ frontend ด้วย: เพื่อให้แสดงเฉพาะปุ่มสถานะที่กดได้จริง
 // ส่วน backend ยังเช็คซ้ำเสมอ ถ้ากฎตรงนี้ผิด API ก็จะปฏิเสธพร้อมข้อความ error
 export const NEXT_STATUSES: Record<ParcelStatus, ParcelStatus[]> = {
   PENDING: ['PACKED', 'CANCELLED'],
