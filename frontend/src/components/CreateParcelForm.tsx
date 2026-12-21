@@ -17,7 +17,7 @@ const EMPTY_FORM: CreateParcelInput = {
 // label ของแต่ละช่อง ใช้ทั้งตอนวาดฟอร์มและตอนสร้างข้อความ error (DRY)
 // hint = ตัวอย่างค่าที่แสดงใต้ช่อง (ไม่ใช้ placeholder เพราะหายไปตอนเริ่มพิมพ์)
 const FIELDS: { name: keyof CreateParcelInput; label: string; hint?: string }[] = [
-  { name: 'tracking_number', label: 'Tracking number', hint: 'Must be unique, e.g. TH1013' },
+  { name: 'tracking_number', label: 'Tracking number', hint: 'Must be unique, e.g. TH100000011' },
   { name: 'sender_name', label: 'Sender name' },
   { name: 'receiver_name', label: 'Receiver name' },
   { name: 'destination', label: 'Destination', hint: 'City or full address' },
