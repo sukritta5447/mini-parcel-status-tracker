@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# ผลตรวจจาก design checker (ไม่ต้อง commit)
+.taste-skill/

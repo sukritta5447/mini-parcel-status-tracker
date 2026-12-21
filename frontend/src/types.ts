@@ -43,3 +43,25 @@ export const NEXT_STATUSES: Record<ParcelStatus, ParcelStatus[]> = {
   DELIVERED: [], // สถานะสุดท้าย
   CANCELLED: [], // สถานะสุดท้าย
 }
+
+// เส้นทางปกติของพัสดุ 4 ขั้น (CANCELLED ไม่อยู่ในเส้นนี้ เพราะเป็นทางออกข้าง)
+// ใช้วาดแถบความคืบหน้าในตาราง
+export const STATUS_FLOW: ParcelStatus[] = ['PENDING', 'PACKED', 'SHIPPED', 'DELIVERED']
+
+// ชื่อที่คนอ่านง่ายกว่าตัวพิมพ์ใหญ่ทั้งหมด (ค่าที่ส่งให้ backend ยังเป็น PENDING ฯลฯ เหมือนเดิม)
+export const STATUS_LABEL: Record<ParcelStatus, string> = {
+  PENDING: 'Pending',
+  PACKED: 'Packed',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+}
+
+// ข้อความบนปุ่มเปลี่ยนสถานะ เช่น สถานะถัดไปคือ PACKED -> ปุ่ม "Mark packed"
+export const ACTION_LABEL: Record<ParcelStatus, string> = {
+  PENDING: 'Mark pending',
+  PACKED: 'Mark packed',
+  SHIPPED: 'Mark shipped',
+  DELIVERED: 'Mark delivered',
+  CANCELLED: 'Cancel',
+}
